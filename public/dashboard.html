@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Welcome</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 2em; }
+    h1 { color: #057dcd; }
+    section { margin-top: 2em; }
+    .message { background-color: #eef; border-radius: 5px; margin: 0.5em 0; padding: 0.5em; }
+  </style>
+</head>
+<body>
+
+  <h1 id="welcome-message">Welcome back!</h1>
+
+  <section>
+    <h2>Alerts</h2>
+    <div id="alert-messages">Loading alerts...</div>
+  </section>
+
+  <section>
+    <h2>Recommendations</h2>
+    <div id="recommendation-messages">Loading recommendations...</div>
+  </section>
+
+  <script>
+    // Show welcome message using user email saved in sessionStorage, redirect if not
+    const email = sessionStorage.getItem('email');
+    let warehouseIds = sessionStorage.getItem('warehouseIds');
+    if (email) {
+      document.getElementById('welcome-message').textContent = `Welcome back, ${email}!`;
+    } else {
+      window.location.href = "/";
+    }
+    // If coming from a successful login, warehouseIds will be set. (Could also set more strongly using state management)
+    // For demo, if not found, fetch /warehouses and match using /users endpoint (not robust, just for now)
+    if (!warehouseIds) {
+      // fallback logic for when user directly visits dashboard.html later
+      warehouseIds = '';
+    }
+    // Fetch and display alerts (filtered by warehouseIds if present)
+    fetch(`/alerts${warehouseIds ? `?warehouseIds=${warehouseIds}` : ''}`)
+      .then(res => res.json())
+      .then(alerts => {
+        const container = document.getElementById('alert-messages');
+        container.innerHTML = '';
+        if (!alerts.length) {
+          container.textContent = 'No alerts at this time.';
+          return;
+        }
+        alerts.forEach(msg => {
+          const p = document.createElement('p');
+          p.textContent = msg;
+          p.className = 'message';
+          container.appendChild(p);
+        });
+      })
+      .catch(() => {
+        document.getElementById('alert-messages').textContent = 'Failed to load alerts.';
+      });
+    // Fetch and display recommendations (filtered in same way)
+    fetch(`/recommendations${warehouseIds ? `?warehouseIds=${warehouseIds}` : ''}`)
+      .then(res => res.json())
+      .then(recs => {
+        const container = document.getElementById('recommendation-messages');
+        container.innerHTML = '';
+        if (!recs.length) {
+          container.textContent = 'No recommendations at this time.';
+          return;
+        }
+        recs.forEach(msg => {
+          const p = document.createElement('p');
+          p.textContent = msg;
+          p.className = 'message';
+          container.appendChild(p);
+        });
+      })
+      .catch(() => {
+        document.getElementById('recommendation-messages').textContent = 'Failed to load recommendations.';
+      });
+  </script>
+</body>
+</html>
